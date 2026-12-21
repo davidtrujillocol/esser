@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#070913">
+  <title>HTML_SPACE-ACADEMY — Aprende a crear páginas web</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <script>
+    if (window.tailwind) {
+      tailwind.config = {
+        theme: {
+          extend: {
+            fontFamily: { sans: ["Inter", "sans-serif"], mono: ["JetBrains Mono", "monospace"] },
+            colors: {
+              space: { 950: "#070913", 900: "#0b0f1f", 850: "#10162d", 800: "#161e3a", 700: "#232f57" },
+              neon: { cyan: "#00f0ff", purple: "#a855f7", green: "#10b981" }
+            }
+          }
+        }
+      };
+    }
+  </script>
+  <style>
+    body {
+      background-color: #070913;
+      background-image: radial-gradient(circle at 15% 15%, rgba(0,240,255,.08), transparent 40%),
+        radial-gradient(circle at 85% 20%, rgba(168,85,247,.1), transparent 45%),
+        radial-gradient(circle at 50% 90%, rgba(236,72,153,.06), transparent 40%);
+      color: #f1f5f9;
+    }
+    .hidden { display: none !important; }
+    #code-editor { tab-size: 2; line-height: 1.55; caret-color: #00f0ff; }
+    .glow-cyan { box-shadow: 0 0 18px rgba(0,240,255,.2); }
+    .glow-purple { box-shadow: 0 0 18px rgba(168,85,247,.2); }
+    @keyframes popIn { from { transform: scale(.9); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+    .animate-pop { animation: popIn .22s ease-out; }
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #0b0f1f; }
+    ::-webkit-scrollbar-thumb { background: #232f57; border-radius: 9999px; }
+  </style>
+</head>
+<body class="font-sans antialiased min-h-screen flex flex-col">
+  <header class="sticky top-0 z-30 bg-space-900/95 backdrop-blur-md border-b border-space-700/70">
+    <div class="max-w-[1600px] mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <a href="index.html" class="flex items-center gap-3" aria-label="Volver a ESSER">
+        <span class="w-10 h-10 rounded-xl bg-gradient-to-br from-neon-cyan/20 to-neon-purple/30 border border-neon-cyan/40 flex items-center justify-center glow-cyan text-xl" aria-hidden="true">🚀</span>
+        <span>
+          <span class="block text-lg sm:text-xl font-extrabold tracking-tight bg-gradient-to-r from-neon-cyan via-white to-neon-purple bg-clip-text text-transparent">HTML_SPACE-ACADEMY</span>
+          <span class="hidden sm:block text-xs text-slate-400">Aprende HTML y CSS creando tu propia web</span>
+        </span>
+      </a>
+      <div class="flex items-center gap-3 sm:gap-4 flex-wrap">
+        <div class="hidden md:flex flex-col w-44">
+          <div class="flex justify-between text-[11px] text-slate-300 mb-1"><span>Progreso</span><span id="progress-label">0 / 6 misiones</span></div>
+          <div class="w-full h-2 bg-space-800 rounded-full overflow-hidden border border-space-700">
+            <div id="progress-bar" class="h-full bg-gradient-to-r from-neon-cyan to-neon-purple transition-all duration-500" style="width:0%"></div>
+          </div>
+        </div>
+        <span id="xp-display" class="px-3 py-2 rounded-xl bg-space-800 border border-neon-purple/40 glow-purple text-sm font-bold">0 XP</span>
+        <button id="toggle-sandbox-btn" type="button" class="px-3.5 py-2 rounded-xl text-sm font-semibold border border-neon-cyan/50 bg-neon-cyan/10 text-neon-cyan hover:bg-neon-cyan/20 transition">
+          Modo Sandbox
+        </button>
+      </div>
+    </div>
+    <nav id="mission-pills" aria-label="Misiones" class="border-t border-space-700/50 bg-space-950/60 max-w-[1600px] mx-auto px-4 sm:px-6 py-2 flex items-center gap-2 overflow-x-auto"></nav>
+  </header>
+
+  <main class="flex-1 max-w-[1600px] w-full mx-auto p-3 sm:p-5 grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-5">
+    <section class="lg:col-span-5 flex flex-col gap-4 bg-space-900/80 border border-space-700/80 rounded-2xl p-5 shadow-xl lg:max-h-[calc(100vh-155px)] overflow-y-auto">
+      <div>
+        <span id="mission-badge" class="inline-flex px-2.5 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider bg-neon-cyan/15 text-neon-cyan border border-neon-cyan/30">Misión 1</span>
+        <h1 id="mission-title" class="text-xl sm:text-2xl font-extrabold text-white mt-2">Cargando misión...</h1>
+      </div>
+      <p id="mission-description" class="text-sm text-slate-300 leading-relaxed"></p>
+      <div id="concept-panel" class="bg-space-850 border border-space-700 rounded-xl p-4">
+        <h2 class="text-xs font-bold uppercase tracking-wider text-neon-cyan mb-2">Conceptos de la misión</h2>
+        <ul id="mission-concepts" class="space-y-2 text-xs text-slate-300 leading-relaxed"></ul>
+      </div>
+      <div class="bg-space-850/70 border border-space-700 rounded-xl p-4">
+        <h2 class="text-xs font-bold uppercase tracking-wider text-slate-300 mb-3">Objetivos</h2>
+        <ul id="mission-checklist" class="space-y-2 text-sm"></ul>
+      </div>
+      <div id="hint-box" class="hidden bg-amber-500/10 border border-amber-400/40 rounded-xl p-4 text-sm text-amber-200">
+        <strong class="block text-amber-300 mb-1">💡 Pista estelar</strong>
+        <span id="hint-text"></span>
+      </div>
+      <div id="help-buttons" class="flex flex-wrap gap-2.5 mt-auto pt-2">
+        <button id="hint-btn" type="button" class="flex-1 px-4 py-2.5 rounded-xl text-sm font-semibold bg-space-800 hover:bg-space-700 text-amber-300 border border-amber-400/30 transition">Ver pista</button>
+        <button id="solution-btn" type="button" class="flex-1 px-4 py-2.5 rounded-xl text-sm font-semibold bg-space-800 hover:bg-space-700 text-purple-300 border border-neon-purple/40 transition">Cargar solución</button>
+      </div>
+    </section>
+
+    <section class="lg:col-span-7 flex flex-col gap-4 lg:max-h-[calc(100vh-155px)]">
+      <div class="flex flex-col bg-space-900/90 border border-space-700/80 rounded-2xl overflow-hidden shadow-xl flex-1 min-h-[290px]">
+        <div class="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 bg-space-850 border-b border-space-700">
+          <span id="editor-filename" class="text-xs font-mono text-slate-300 font-semibold">index.html</span>
+          <div class="flex items-center gap-2 flex-wrap">
+            <label class="flex items-center gap-1.5 text-xs text-slate-300 cursor-pointer"><input id="autorun-toggle" type="checkbox" checked class="accent-cyan-400"> En vivo</label>
+            <button id="reset-code-btn" type="button" class="px-2.5 py-1.5 rounded-lg text-xs bg-space-800 hover:bg-space-700 text-slate-300 border border-space-700">Reiniciar</button>
+            <button id="run-btn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-space-700 text-neon-cyan border border-neon-cyan/40">▶ Ejecutar</button>
+            <button id="verify-btn" type="button" class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-gradient-to-r from-neon-cyan to-neon-purple text-space-950 glow-cyan">Verificar misión</button>
+            <button id="download-btn" type="button" class="hidden px-3.5 py-1.5 rounded-lg text-xs font-bold bg-gradient-to-r from-emerald-400 to-cyan-400 text-space-950">Descargar .html</button>
+          </div>
+        </div>
+        <textarea id="code-editor" spellcheck="false" aria-label="Editor de código HTML y CSS" class="w-full flex-1 bg-space-950 text-cyan-100 font-mono text-xs sm:text-sm p-4 focus:outline-none resize-none"></textarea>
+      </div>
+      <div class="flex flex-col bg-space-900/90 border border-space-700/80 rounded-2xl overflow-hidden shadow-xl flex-1 min-h-[260px]">
+        <div class="px-4 py-2 bg-space-850 border-b border-space-700 text-xs text-slate-300 font-semibold">Vista previa en vivo</div>
+        <iframe id="preview-frame" title="Vista previa de tu página web" class="w-full flex-1 bg-white border-0 min-h-[220px]" sandbox="allow-scripts"></iframe>
+      </div>
+    </section>
+  </main>
+
+  <div id="celebration-modal" class="hidden fixed inset-0 z-50 items-center justify-center p-4 bg-black/70 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="animate-pop max-w-md w-full bg-space-900 border border-neon-cyan/50 rounded-2xl p-6 text-center shadow-2xl glow-cyan">
+      <div class="text-4xl mb-3" aria-hidden="true">🚀</div>
+      <h2 id="modal-title" class="text-2xl font-extrabold text-white mb-2">¡Misión completada!</h2>
+      <p id="modal-message" class="text-sm text-slate-300 mb-5"></p>
+      <p id="modal-xp" class="text-purple-200 font-bold text-sm mb-6"></p>
+      <div class="flex gap-3 justify-center">
+        <button id="modal-close-btn" type="button" class="px-5 py-2.5 rounded-xl text-sm bg-space-800 text-slate-200 border border-space-700">Seguir editando</button>
+        <button id="modal-next-btn" type="button" class="px-5 py-2.5 rounded-xl text-sm font-bold bg-gradient-to-r from-neon-cyan to-neon-purple text-space-950">Siguiente misión →</button>
+      </div>
+    </div>
+  </div>
+  <div id="toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-5 py-3 rounded-xl bg-space-850 border border-rose-500/60 text-rose-200 text-sm shadow-2xl" role="status"></div>
+
+  <script>
+    const makeMission = (id, shortTitle, title, xp, description, concepts, hint, starterCode, solutionCode, checks) => ({
+      id, shortTitle, title, xp, description, concepts, hint, starterCode, solutionCode, checks
+    });
+    const MISSIONS = [
+      makeMission(1, "Títulos", "Título principal y encabezados", 100,
+        "Crea una presentación usando un título, un subtítulo y un párrafo.",
+        ["<h1> crea el título principal.", "<h2> organiza un subtítulo.", "<p> contiene un párrafo."],
+        "Agrega un h1, un h2 y un p con texto entre sus etiquetas.",
+        "<!DOCTYPE html>\n<html lang=\"es\">\n<head>\n  <meta charset=\"UTF-8\">\n  <title>Mi primera web</title>\n</head>\n<body>\n  <!-- Escribe aquí tu título, subtítulo y presentación -->\n</body>\n</html>",
+        "<!DOCTYPE html>\n<html lang=\"es\">\n<head><meta charset=\"UTF-8\"><title>Mi primera web</title></head>\n<body>\n  <h1>¡Hola, explorador espacial!</h1>\n  <h2>Bienvenido a mi primera página</h2>\n  <p>Estoy aprendiendo HTML y CSS en HTML Space Academy.</p>\n</body>\n</html>",
+        [["Incluir un título h1", /<h1[^>]*>[\s\S]*?\S[\s\S]*?<\/h1>/i], ["Incluir un subtítulo h2", /<h2[^>]*>[\s\S]*?\S[\s\S]*?<\/h2>/i], ["Incluir un párrafo p", /<p[^>]*>[\s\S]*?\S[\s\S]*?<\/p>/i]]),
+      makeMission(2, "Colores", "Colores y tipografía", 120,
+        "Dale estilo a tu página cambiando los colores y la tipografía con CSS.",
+        ["style=\"color: purple\" cambia el color en línea.", "<style> permite escribir reglas CSS.", "font-family selecciona la tipografía."],
+        "Añade un bloque <style> y una regla color: para el título o el párrafo.",
+        "<!DOCTYPE html>\n<html lang=\"es\">\n<head><meta charset=\"UTF-8\"><title>Colores</title>\n  <style>body { font-family: Arial, sans-serif; padding: 20px; }\n  /* Agrega color para h1 o p */</style>\n</head>\n<body><h1>Mi página llena de color</h1><p>¡El CSS hace que el texto luzca increíble!</p></body>\n</html>",
+        "<!DOCTYPE html>\n<html lang=\"es\">\n<head><meta charset=\"UTF-8\"><title>Colores</title>\n  <style>body { font-family: Arial, sans-serif; padding: 20px; } h1 { color: #6d28d9; } p { color: #0284c7; }</style>\n</head>\n<body><h1>Mi página llena de color</h1><p>¡El CSS hace que el texto luzca increíble!</p></body>\n</html>",
+        [["Usar style (atributo o etiqueta)", /<style[^>]*>|style\s*=/i], ["Usar la propiedad color", /\bcolor\s*:/i], ["Mantener h1 y párrafo", /<h1[^>]*>[\s\S]*?<\/h1>/i, /<p[^>]*>[\s\S]*?<\/p>/i]]),
+      makeMission(3, "Fondos", "Fondos y degradados", 150,
+        "Transforma la página con un color de fondo y un degradado CSS.",
+        ["background-color define un color sólido.", "linear-gradient crea una transición de colores.", "min-height: 100vh cubre la ventana."],
+        "En body agrega background-color y background: linear-gradient(...).",
+        "<!DOCTYPE html>\n<html lang=\"es\">\n<head><meta charset=\"UTF-8\"><title>Fondos</title>\n<style>body { font-family: Arial, sans-serif; color: white; min-height: 100vh; padding: 30px; background-color: #1e293b; /* Agrega un degradado */ }</style>\n</head>\n<body><h1>Explorando galaxias de colores</h1><p>Los degradados hacen que el fondo luzca moderno.</p></body>\n</html>",
+        "<!DOCTYPE html>\n<html lang=\"es\">\n<head><meta charset=\"UTF-8\"><title>Fondos</title>\n<style>body { font-family: Arial, sans-serif; color: white; min-height: 100vh; margin: 0; padding: 30px; background-color: #0b0f1f; background: linear-gradient(135deg, #0b0f1f, #6d28d9); }</style>\n</head>\n<body><h1>Explorando galaxias de colores</h1><p>¡Mi fondo tiene un degradado!</p></body>\n</html>",
+        [["Usar background-color", /background-color\s*:/i], ["Usar linear-gradient", /linear-gradient\s*\(/i]]),
+      makeMission(4, "Imágenes", "Imágenes en tu web", 150,
+        "Agrega una imagen con texto alternativo y un tamaño definido.",
+        ["<img src=\"URL\"> muestra una imagen.", "alt describe la imagen y mejora la accesibilidad.", "width establece su tamaño."],
+        "Incluye img con src, alt y width; puedes probar placehold.co.",
+        "<!DOCTYPE html>\n<html lang=\"es\">\n<head><meta charset=\"UTF-8\"><title>Imágenes</title><style>body { font-family: Arial; text-align: center; padding: 24px; } img { border-radius: 16px; }</style></head>\n<body><h1>Galería espacial</h1><!-- Agrega tu imagen --></body>\n</html>",
+        "<!DOCTYPE html>\n<html lang=\"es\">\n<head><meta charset=\"UTF-8\"><title>Imágenes</title><style>body { font-family: Arial; text-align: center; padding: 24px; } img { border-radius: 16px; max-width: 100%; }</style></head>\n<body><h1>Galería espacial</h1><img src=\"https://placehold.co/600x340/10162d/00f0ff?text=Estacion+Espacial\" alt=\"Estación espacial futurista\" width=\"380\"></body>\n</html>",
+        [["Agregar una etiqueta img", /<img\b[^>]*>/i], ["Incluir src y alt", /<img\b[^>]*\bsrc\s*=\s*[\"'][^\"']+[\"'][^>]*\balt\s*=\s*[\"'][^\"']+[\"']|<img\b[^>]*\balt\s*=\s*[\"'][^\"']+[\"'][^>]*\bsrc\s*=\s*[\"'][^\"']+[\"']/i], ["Definir el ancho", /<img\b[^>]*\bwidth\s*=/i]]),
+      makeMission(5, "YouTube", "Incrustar videos de YouTube", 180,
+        "Inserta un video usando un iframe y una URL de inserción de YouTube.",
+        ["<iframe> inserta contenido externo.", "Usa youtube.com/embed/ID para la URL.", "width, height y allowfullscreen configuran el reproductor."],
+        "Usa una URL https://www.youtube.com/embed/ID en iframe.",
+        "<!DOCTYPE html>\n<html lang=\"es\">\n<head><meta charset=\"UTF-8\"><title>Videos</title><style>body { font-family: Arial; text-align: center; padding: 24px; } iframe { max-width: 100%; }</style></head>\n<body><h1>Mi video favorito</h1><!-- Incrusta un video de YouTube --></body>\n</html>",
+        "<!DOCTYPE html>\n<html lang=\"es\">\n<head><meta charset=\"UTF-8\"><title>Videos</title><style>body { font-family: Arial; text-align: center; padding: 24px; }</style></head>\n<body><h1>Mi video favorito</h1><iframe width=\"560\" height=\"315\" src=\"https://www.youtube.com/embed/jfKfPfyJRdk\" title=\"Video de YouTube\" allowfullscreen></iframe></body>\n</html>",
+        [["Usar iframe con cierre", /<iframe\b[^>]*>[\s\S]*?<\/iframe>/i], ["Incluir una URL youtube.com/embed", /youtube\.com\/embed\/[a-zA-Z0-9_-]+/i], ["Definir width, height y allowfullscreen", /\bwidth\s*=/i, /\bheight\s*=/i, /\ballowfullscreen\b/i]]),
+      makeMission(6, "Proyecto final", "Proyecto final: tu primera página web", 300,
+        "Combina todo lo aprendido: título, texto, colores, degradado, imagen y video.",
+        ["Combina h1, p, color y linear-gradient.", "Añade una imagen con src y alt.", "Incrusta un video de YouTube en un iframe."],
+        "Revisa todos los objetivos. Puedes cargar la solución y personalizarla.",
+        "<!DOCTYPE html>\n<html lang=\"es\">\n<head><meta charset=\"UTF-8\"><title>Mi proyecto final</title>\n<style>body { color: white; text-align: center; padding: 24px; background: linear-gradient(135deg, #070913, #581c87); } img, iframe { max-width: 100%; }</style>\n</head>\n<body><h1>Mi página web espacial</h1><!-- Agrega un párrafo, imagen y video --></body>\n</html>",
+        "<!DOCTYPE html>\n<html lang=\"es\">\n<head><meta charset=\"UTF-8\"><title>Mi proyecto final</title>\n<style>body { color: white; text-align: center; padding: 24px; background: linear-gradient(135deg, #070913, #581c87); } h1 { color: #00f0ff; } img, iframe { max-width: 100%; margin-top: 16px; }</style>\n</head>\n<body><h1>Mi página web espacial</h1><p>¡Creé mi primera página completa!</p><img src=\"https://placehold.co/600x300/0b0f1f/00f0ff?text=Mi+Proyecto\" alt=\"Banner de mi proyecto\" width=\"460\"><br><iframe width=\"460\" height=\"260\" src=\"https://www.youtube.com/embed/jfKfPfyJRdk\" title=\"Video de YouTube\" allowfullscreen></iframe></body>\n</html>",
+        [["Título h1 y párrafo", /<h1[^>]*>[\s\S]*?<\/h1>/i, /<p[^>]*>[\s\S]*?<\/p>/i], ["Color y fondo degradado", /\bcolor\s*:/i, /linear-gradient\s*\(/i], ["Imagen con src y alt", /<img\b[^>]*\bsrc\s*=/i, /<img\b[^>]*\balt\s*=/i], ["Video de YouTube en iframe", /<iframe\b[^>]*youtube\.com\/embed\/[a-zA-Z0-9_-]+/i]])
+    ];
+
+    const SANDBOX_DEFAULT_CODE = "<!DOCTYPE html>\n<html lang=\"es\">\n<head><meta charset=\"UTF-8\"><title>Mi espacio libre</title><style>body { font-family: Arial; text-align: center; padding: 32px; color: white; background: linear-gradient(135deg, #0b0f1f, #312e81, #701a75); } h1 { color: #00f0ff; }</style></head>\n<body><h1>¡Bienvenido a mi Sandbox!</h1><p>Experimenta libremente con HTML y CSS.</p></body>\n</html>";
+    const STORAGE_KEY = "html_space_academy_v1";
+    const el = Object.fromEntries(["xp-display","progress-label","progress-bar","mission-pills","mission-badge","mission-title","mission-description","mission-concepts","mission-checklist","concept-panel","hint-box","hint-text","help-buttons","hint-btn","solution-btn","code-editor","editor-filename","preview-frame","autorun-toggle","run-btn","reset-code-btn","verify-btn","download-btn","toggle-sandbox-btn","celebration-modal","modal-title","modal-message","modal-xp","modal-close-btn","modal-next-btn","toast"].map(id => [id, document.getElementById(id)]));
+    let state = { xp: 0, completed: [], mission: 1, mode: "missions", codes: {}, sandboxCode: SANDBOX_DEFAULT_CODE };
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
+      if (saved && typeof saved === "object") state = { ...state, ...saved };
+    } catch (error) { console.warn("No se pudo cargar el progreso guardado.", error); }
+    if (!Array.isArray(state.completed)) state.completed = [];
+    if (!state.codes || typeof state.codes !== "object") state.codes = {};
+    if (!MISSIONS.some(mission => mission.id === state.mission)) state.mission = 1;
+    let toastTimer;
+    const missionNow = () => MISSIONS.find(mission => mission.id === state.mission) || MISSIONS[0];
+    function saveState() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+      catch (error) { console.warn("No se pudo guardar el progreso.", error); }
+    }
+    function showToast(message) {
+      el.toast.textContent = message;
+      el.toast.classList.remove("hidden");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.toast.classList.add("hidden"), 3200);
+    }
+    function updatePreview() { el["preview-frame"].srcdoc = el["code-editor"].value; }
+    function render() {
+      const completed = state.completed.length;
+      el["xp-display"].textContent = `${state.xp} XP`;
+      el["progress-label"].textContent = `${completed} / ${MISSIONS.length} misiones`;
+      el["progress-bar"].style.width = `${Math.round(completed / MISSIONS.length * 100)}%`;
+      const sandbox = state.mode === "sandbox";
+      el["toggle-sandbox-btn"].textContent = sandbox ? "Volver a misiones" : "Modo Sandbox";
+      el["mission-pills"].classList.toggle("hidden", sandbox);
+      el["verify-btn"].classList.toggle("hidden", sandbox);
+      el["download-btn"].classList.toggle("hidden", !sandbox);
+      el["editor-filename"].textContent = sandbox ? "mi-web.html" : "index.html";
+      el["mission-pills"].replaceChildren();
+      MISSIONS.forEach(mission => {
+        const unlocked = mission.id === 1 || state.completed.includes(mission.id - 1) || state.completed.includes(mission.id);
+        const button = document.createElement("button");
+        button.type = "button";
+        button.disabled = !unlocked;
+        button.textContent = `${state.completed.includes(mission.id) ? "✓" : unlocked ? mission.id : "🔒"} ${mission.shortTitle}`;
+        button.className = `shrink-0 px-3 py-1.5 rounded-xl text-xs font-semibold border ${mission.id === state.mission && !sandbox ? "bg-neon-cyan/20 text-white border-neon-cyan" : "bg-space-800 text-slate-300 border-space-700"} ${unlocked ? "cursor-pointer" : "opacity-50"}`;
+        button.addEventListener("click", () => { if (!unlocked) return; state.mission = mission.id; saveState(); render(); });
+        el["mission-pills"].append(button);
+      });
+      if (sandbox) {
+        el["mission-badge"].textContent = "Modo libre";
+        el["mission-title"].textContent = "Sandbox creativo";
+        el["mission-description"].textContent = "Experimenta con HTML y CSS y descarga tu página como archivo .html.";
+        el["concept-panel"].classList.add("hidden");
+        el["help-buttons"].classList.add("hidden");
+        el["mission-checklist"].replaceChildren();
+        ["Prueba cambiar los colores del fondo.", "Añade imágenes o videos.", "Pulsa Descargar .html para guardar tu página."].forEach(tip => {
+          const item = document.createElement("li"); item.textContent = `✦ ${tip}`; item.className = "text-slate-300"; el["mission-checklist"].append(item);
+        });
+        el["code-editor"].value = state.sandboxCode || SANDBOX_DEFAULT_CODE;
+      } else {
+        const mission = missionNow();
+        el["mission-badge"].textContent = `Misión ${mission.id} de ${MISSIONS.length}`;
+        el["mission-title"].textContent = mission.title;
+        el["mission-description"].textContent = mission.description;
+        el["concept-panel"].classList.remove("hidden");
+        el["help-buttons"].classList.remove("hidden");
+        el["mission-concepts"].replaceChildren();
+        mission.concepts.forEach(concept => { const li = document.createElement("li"); li.textContent = concept; el["mission-concepts"].append(li); });
+        el["hint-text"].textContent = mission.hint;
+        el["code-editor"].value = state.codes[mission.id] ?? mission.starterCode;
+        el["mission-checklist"].replaceChildren();
+        mission.checks.forEach(([label, ...patterns]) => {
+          const passed = patterns.every(pattern => pattern.test(el["code-editor"].value));
+          const item = document.createElement("li");
+          item.textContent = `${passed ? "✓" : "•"} ${label}`;
+          item.className = passed ? "text-emerald-300" : "text-slate-300";
+          el["mission-checklist"].append(item);
+        });
+      }
+      el["hint-box"].classList.add("hidden");
+      updatePreview();
+    }
+    function verifyMission() {
+      const mission = missionNow();
+      const passed = mission.checks.every(([, ...patterns]) => patterns.every(pattern => pattern.test(el["code-editor"].value)));
+      render();
+      if (!passed) { showToast("Aún faltan objetivos. Revisa la lista o pulsa Ver pista."); return; }
+      const firstCompletion = !state.completed.includes(mission.id);
+      if (firstCompletion) { state.completed.push(mission.id); state.xp += mission.xp; saveState(); }
+      el["modal-title"].textContent = firstCompletion ? "¡Misión completada!" : "¡Excelente trabajo!";
+      el["modal-message"].textContent = firstCompletion ? "¡Lo lograste! La siguiente misión ya está desbloqueada." : "Tu código cumple todos los objetivos.";
+      el["modal-xp"].textContent = firstCompletion ? `+${mission.xp} XP` : "XP ya reclamados";
+      el["modal-next-btn"].classList.toggle("hidden", mission.id === MISSIONS.length);
+      el["celebration-modal"].classList.remove("hidden");
+      el["celebration-modal"].classList.add("flex");
+      render();
+    }
+    el["code-editor"].addEventListener("input", () => {
+      if (state.mode === "sandbox") state.sandboxCode = el["code-editor"].value;
+      else {
+        state.codes[state.mission] = el["code-editor"].value;
+        const mission = missionNow();
+        Array.from(el["mission-checklist"].children).forEach((item, index) => {
+          const [, ...patterns] = mission.checks[index];
+          const passed = patterns.every(pattern => pattern.test(el["code-editor"].value));
+          item.textContent = `${passed ? "✓" : "•"} ${mission.checks[index][0]}`;
+          item.className = passed ? "text-emerald-300" : "text-slate-300";
+        });
+      }
+      saveState();
+      if (el["autorun-toggle"].checked) updatePreview();
+    });
+    el["code-editor"].addEventListener("keydown", event => {
+      if (event.key !== "Tab") return;
+      event.preventDefault();
+      const start = el["code-editor"].selectionStart;
+      const end = el["code-editor"].selectionEnd;
+      el["code-editor"].setRangeText("  ", start, end, "end");
+      el["code-editor"].dispatchEvent(new Event("input"));
+    });
+    el["run-btn"].addEventListener("click", updatePreview);
+    el["reset-code-btn"].addEventListener("click", () => {
+      if (state.mode === "sandbox") state.sandboxCode = SANDBOX_DEFAULT_CODE;
+      else state.codes[state.mission] = missionNow().starterCode;
+      saveState(); render();
+    });
+    el["hint-btn"].addEventListener("click", () => el["hint-box"].classList.toggle("hidden"));
+    el["solution-btn"].addEventListener("click", () => {
+      state.codes[state.mission] = missionNow().solutionCode; saveState(); render();
+    });
+    el["verify-btn"].addEventListener("click", verifyMission);
+    el["download-btn"].addEventListener("click", () => {
+      const url = URL.createObjectURL(new Blob([el["code-editor"].value], { type: "text/html;charset=utf-8" }));
+      const link = document.createElement("a"); link.href = url; link.download = "mi-pagina-espacial.html";
+      link.click(); URL.revokeObjectURL(url);
+    });
+    el["toggle-sandbox-btn"].addEventListener("click", () => {
+      if (state.mode === "missions") state.codes[state.mission] = el["code-editor"].value;
+      else state.sandboxCode = el["code-editor"].value;
+      state.mode = state.mode === "sandbox" ? "missions" : "sandbox"; saveState(); render();
+    });
+    function closeModal() { el["celebration-modal"].classList.add("hidden"); el["celebration-modal"].classList.remove("flex"); }
+    el["modal-close-btn"].addEventListener("click", closeModal);
+    el["modal-next-btn"].addEventListener("click", () => {
+      closeModal();
+      if (state.mission < MISSIONS.length) state.mission++;
+      saveState(); render();
+    });
+    render();
+  </script>
+</body>
+</html>
