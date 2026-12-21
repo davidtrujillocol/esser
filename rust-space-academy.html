@@ -1,0 +1,988 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rust Space Academy 🚀</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & Fira Code -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;600&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['Fira Code', 'monospace'],
+                    },
+                    colors: {
+                        space: {
+                            950: '#070b19',
+                            900: '#0f172a',
+                            800: '#1e293b',
+                            700: '#334155',
+                        },
+                        rust: {
+                            orange: '#f97316',
+                            glow: '#fb923c',
+                        },
+                        neon: {
+                            cyan: '#06b6d4',
+                            green: '#10b981',
+                            purple: '#a855f7'
+                        }
+                    },
+                    animation: {
+                        'float': 'float 4s ease-in-out infinite',
+                        'pulse-glow': 'pulse-glow 2s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                    },
+                    keyframes: {
+                        float: {
+                            '0%, 100%': { transform: 'translateY(0)' },
+                            '50%': { transform: 'translateY(-8px)' },
+                        },
+                        'pulse-glow': {
+                            '0%, 100%': { opacity: 1, boxShadow: '0 0 15px rgba(249, 115, 22, 0.5)' },
+                            '50%': { opacity: 0.85, boxShadow: '0 0 5px rgba(249, 115, 22, 0.2)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Custom Scrollbars for Space Terminal look */
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #0f172a; }
+        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #475569; }
+
+        /* Starfield background pattern */
+        .bg-stars {
+            background-color: #070b19;
+            background-image: 
+                radial-gradient(white, rgba(255,255,255,.2) 2px, transparent 4px),
+                radial-gradient(white, rgba(255,255,255,.15) 1px, transparent 3px),
+                radial-gradient(rgba(6, 182, 212, 0.15), rgba(6, 182, 212, 0) 2px, transparent 40px);
+            background-size: 550px 550px, 350px 350px, 250px 250px;
+            background-position: 0 0, 40px 60px, 130px 270px;
+        }
+
+        /* Editor line numbers sync */
+        #code-editor {
+            tab-size: 4;
+            line-height: 1.6;
+        }
+        #line-numbers {
+            line-height: 1.6;
+            user-select: none;
+        }
+
+        /* Confetti canvas overlay */
+        #confetti-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            pointer-events: none;
+            z-index: 50;
+        }
+    </style>
+</head>
+<body class="bg-stars text-slate-100 font-sans min-h-screen flex flex-col overflow-x-hidden">
+
+    <!-- Confetti Canvas -->
+    <canvas id="confetti-canvas"></canvas>
+
+    <!-- Header / Top Bar -->
+    <header class="bg-space-900/80 backdrop-blur-md border-b border-slate-700/60 sticky top-0 z-40">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+            <!-- Brand & Mascot Mini -->
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 bg-space-800 rounded-xl border border-rust-orange/40 flex items-center justify-center shadow-lg shadow-rust-orange/20">
+                    <!-- Ferris Astronaut Icon -->
+                    <svg class="w-7 h-7" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <circle cx="50" cy="50" r="44" fill="#1e293b" stroke="#06b6d4" stroke-width="3" stroke-opacity="0.5"/>
+                        <!-- Crab Body -->
+                        <ellipse cx="50" cy="58" rx="28" ry="18" fill="#f97316"/>
+                        <!-- Claws -->
+                        <path d="M22 50 C10 40, 12 22, 26 28 C20 34, 24 42, 28 45 Z" fill="#ea580c"/>
+                        <path d="M78 50 C90 40, 88 22, 74 28 C80 34, 76 42, 72 45 Z" fill="#ea580c"/>
+                        <!-- Legs -->
+                        <path d="M26 70 L16 80 M34 73 L28 84 M74 70 L84 80 M66 73 L72 84" stroke="#c2410c" stroke-width="4" stroke-linecap="round"/>
+                        <!-- Eyes -->
+                        <circle cx="40" cy="52" r="5" fill="white"/>
+                        <circle cx="41" cy="52" r="2.5" fill="#0f172a"/>
+                        <circle cx="60" cy="52" r="5" fill="white"/>
+                        <circle cx="61" cy="52" r="2.5" fill="#0f172a"/>
+                        <!-- Smile -->
+                        <path d="M44 63 Q50 68 56 63" stroke="#0f172a" stroke-width="2.5" stroke-linecap="round" fill="none"/>
+                        <!-- Helmet Reflection -->
+                        <path d="M25 32 Q40 16 60 20" stroke="#bae6fd" stroke-width="3" stroke-linecap="round" opacity="0.7"/>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-lg sm:text-xl font-extrabold tracking-tight bg-gradient-to-r from-rust-glow to-neon-cyan bg-clip-text text-transparent">
+                        Rust Space Academy
+                    </h1>
+                    <p class="text-[11px] text-slate-400 hidden sm:block">Aprende a programar cohetes con Ferris 🦀</p>
+                </div>
+            </div>
+
+            <!-- Gamification Status Bar -->
+            <div class="flex items-center gap-3 sm:gap-5">
+                <!-- Sandbox Toggle -->
+                <button id="btn-sandbox" onclick="toggleSandbox()" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold border transition-all duration-200 flex items-center gap-1.5 bg-space-800 border-slate-600 hover:border-neon-purple text-slate-200">
+                    <span>🧪</span>
+                    <span class="hidden sm:inline">Modo Libre</span>
+                </button>
+
+                <!-- Rank & XP -->
+                <div class="flex items-center gap-3 bg-space-800/80 px-3 py-1.5 rounded-xl border border-slate-700">
+                    <div class="text-right">
+                        <div class="flex items-center justify-end gap-1.5">
+                            <span id="rank-badge" class="text-xs font-bold text-neon-cyan">Cadete</span>
+                        </div>
+                        <div class="w-20 sm:w-28 h-2 bg-space-950 rounded-full overflow-hidden mt-1 border border-slate-700">
+                            <div id="xp-bar" class="h-full bg-gradient-to-r from-rust-orange to-neon-cyan transition-all duration-500" style="width: 0%;"></div>
+                        </div>
+                    </div>
+                    <div class="text-xs font-mono font-bold text-rust-glow whitespace-nowrap">
+                        <span id="xp-count">0</span> XP
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Split-Screen Workspace -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
+        
+        <!-- LEFT PANEL: Mission Control (5 Columns on Desktop) -->
+        <section class="lg:col-span-5 flex flex-col gap-5">
+            
+            <!-- Mission Selector Pills -->
+            <div class="bg-space-900/90 border border-slate-700/70 rounded-2xl p-3 shadow-xl">
+                <div class="flex items-center justify-between mb-2 px-1">
+                    <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Mapa de Misiones</span>
+                    <span id="progress-text" class="text-xs font-mono text-neon-green">0/6 Completadas</span>
+                </div>
+                <div id="mission-pills" class="grid grid-cols-6 gap-2">
+                    <!-- Populated via JS -->
+                </div>
+            </div>
+
+            <!-- Lesson Card -->
+            <div class="bg-space-900/90 border border-slate-700/70 rounded-2xl p-5 sm:p-6 shadow-xl flex-1 flex flex-col relative overflow-hidden">
+                <!-- Decorative glow -->
+                <div class="absolute -top-12 -right-12 w-32 h-32 bg-rust-orange/10 rounded-full blur-2xl pointer-events-none"></div>
+
+                <!-- Ferris Astronaut Mascot Banner -->
+                <div class="flex items-start gap-4 mb-4">
+                    <div class="shrink-0 w-16 h-16 animate-float">
+                        <svg viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <!-- Space Helmet Outer -->
+                            <circle cx="60" cy="60" r="52" fill="#0f172a" stroke="#06b6d4" stroke-width="4"/>
+                            <!-- Stars inside helmet bg -->
+                            <circle cx="32" cy="35" r="2" fill="white" opacity="0.6"/>
+                            <circle cx="88" cy="40" r="1.5" fill="white" opacity="0.5"/>
+                            <!-- Ferris Crab -->
+                            <ellipse cx="60" cy="68" rx="30" ry="20" fill="#f97316"/>
+                            <!-- Claws waving -->
+                            <path d="M29 58 C14 45, 16 24, 34 32 C26 39, 31 48, 36 52 Z" fill="#ea580c"/>
+                            <path d="M91 58 C106 45, 104 24, 86 32 C94 39, 89 48, 84 52 Z" fill="#ea580c"/>
+                            <!-- Legs -->
+                            <path d="M35 82 L22 93 M44 85 L37 97 M85 82 L98 93 M76 85 L83 97" stroke="#c2410c" stroke-width="5" stroke-linecap="round"/>
+                            <!-- Eyes -->
+                            <circle cx="48" cy="60" r="6.5" fill="white"/>
+                            <circle cx="49" cy="60" r="3" fill="#0f172a"/>
+                            <circle cx="72" cy="60" r="6.5" fill="white"/>
+                            <circle cx="73" cy="60" r="3" fill="#0f172a"/>
+                            <!-- Happy Mouth -->
+                            <path d="M52 74 Q60 80 68 74" stroke="#0f172a" stroke-width="3" stroke-linecap="round" fill="none"/>
+                            <!-- Antenna -->
+                            <path d="M60 8 L60 2" stroke="#94a3b8" stroke-width="3"/>
+                            <circle cx="60" cy="2" r="3" fill="#f97316"/>
+                            <!-- Glass Shine -->
+                            <path d="M30 38 Q48 18 72 22" stroke="#bae6fd" stroke-width="4" stroke-linecap="round" opacity="0.5"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <span id="mission-badge" class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-neon-cyan/20 text-neon-cyan border border-neon-cyan/30 mb-1">
+                            Misión 1
+                        </span>
+                        <h2 id="mission-title" class="text-xl sm:text-2xl font-extrabold text-white leading-tight">
+                            Despegue con println!
+                        </h2>
+                    </div>
+                </div>
+
+                <!-- Lesson Explanation -->
+                <div id="mission-content" class="text-slate-300 text-sm sm:text-base leading-relaxed space-y-3 flex-1">
+                    <!-- Populated via JS -->
+                </div>
+
+                <!-- Objective Box -->
+                <div id="objective-box" class="mt-5 p-4 rounded-xl bg-space-800/90 border border-neon-cyan/40 shadow-inner">
+                    <div class="flex items-center gap-2 text-neon-cyan font-bold text-xs uppercase tracking-wider mb-1">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+                        Objetivo de la Misión
+                    </div>
+                    <p id="mission-objective" class="text-sm text-white font-medium"></p>
+                </div>
+
+                <!-- Hint Box (Hidden by default) -->
+                <div id="hint-box" class="hidden mt-3 p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/40 text-amber-200 text-sm">
+                    <strong class="text-amber-400">💡 Pista de Ferris:</strong>
+                    <span id="mission-hint"></span>
+                </div>
+            </div>
+        </section>
+
+        <!-- RIGHT PANEL: Code Editor & Console (7 Columns on Desktop) -->
+        <section class="lg:col-span-7 flex flex-col gap-4">
+            
+            <!-- Code Editor Container -->
+            <div class="bg-space-900 border border-slate-700/80 rounded-2xl shadow-2xl overflow-hidden flex flex-col">
+                <!-- Editor Tab Header -->
+                <div class="bg-space-800/90 px-4 py-2.5 border-b border-slate-700 flex items-center justify-between">
+                    <div class="flex items-center gap-2">
+                        <div class="flex gap-1.5 mr-2">
+                            <span class="w-3 h-3 rounded-full bg-red-500/80"></span>
+                            <span class="w-3 h-3 rounded-full bg-yellow-500/80"></span>
+                            <span class="w-3 h-3 rounded-full bg-green-500/80"></span>
+                        </div>
+                        <span class="text-xs font-mono font-semibold text-slate-300 flex items-center gap-1.5">
+                            <span class="text-rust-orange">🦀</span> main.rs
+                        </span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button onclick="showHint()" class="px-2.5 py-1 rounded-md text-xs font-semibold bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30 transition-colors">
+                            💡 Pista
+                        </button>
+                        <button onclick="resetCode()" class="px-2.5 py-1 rounded-md text-xs font-semibold bg-slate-700/60 hover:bg-slate-600 text-slate-300 border border-slate-600 transition-colors">
+                            ↺ Reiniciar
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Code Area with Line Numbers -->
+                <div class="relative flex bg-[#0b1120] font-mono text-sm sm:text-base min-h-[250px] max-h-[340px]">
+                    <div id="line-numbers" class="py-4 px-3 text-right text-slate-600 bg-space-950/60 border-r border-slate-800 select-none overflow-hidden w-12 shrink-0">
+                        1
+                    </div>
+                    <textarea 
+                        id="code-editor" 
+                        spellcheck="false" 
+                        autocomplete="off" 
+                        autocorrect="off" 
+                        autocapitalize="off"
+                        class="w-full py-4 px-4 bg-transparent text-cyan-100 focus:outline-none resize-none overflow-auto"
+                        placeholder="// Escribe tu código Rust aquí..."></textarea>
+                </div>
+
+                <!-- Action Toolbar -->
+                <div class="bg-space-800/80 px-4 py-3 border-t border-slate-700 flex flex-wrap items-center justify-between gap-3">
+                    <button id="btn-run" onclick="runCode()" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-rust-orange to-orange-500 hover:from-orange-500 hover:to-rust-glow text-white font-bold text-sm shadow-lg shadow-rust-orange/30 transition-all transform active:scale-95 flex items-center gap-2">
+                        <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path d="M6.3 2.841A1.5 1.5 0 004 4.11V15.89a1.5 1.5 0 002.3 1.269l9.344-5.89a1.5 1.5 0 000-2.538L6.3 2.84z"/></svg>
+                        Ejecutar Cohete
+                    </button>
+
+                    <button id="btn-next" onclick="nextMission()" class="hidden px-5 py-2.5 rounded-xl bg-gradient-to-r from-neon-green to-emerald-500 hover:from-emerald-400 hover:to-teal-400 text-space-950 font-extrabold text-sm shadow-lg shadow-neon-green/30 transition-all transform active:scale-95 flex items-center gap-2 animate-pulse">
+                        Siguiente Misión
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M13 7l5 5m0 0l-5 5m5-5H6"></path></svg>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Simulated Console Output -->
+            <div class="bg-[#050811] border border-slate-700/80 rounded-2xl shadow-xl overflow-hidden flex flex-col min-h-[190px] flex-1">
+                <div class="bg-space-900 px-4 py-2 border-b border-slate-800 flex items-center justify-between">
+                    <span class="text-xs font-mono font-bold text-slate-400 flex items-center gap-2">
+                        <span class="w-2 h-2 rounded-full bg-neon-green animate-pulse"></span>
+                        CONSOLA DE LA NAVE (cargo run)
+                    </span>
+                    <button onclick="clearConsole()" class="text-[11px] text-slate-500 hover:text-slate-300 transition-colors">Limpiar</button>
+                </div>
+                <div id="console-output" class="p-4 font-mono text-xs sm:text-sm overflow-y-auto space-y-2 flex-1">
+                    <div class="text-slate-500">Esperando órdenes de lanzamiento... Presiona <span class="text-rust-glow font-bold">"Ejecutar Cohete"</span> para compilar.</div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Application Logic & Simulated Rust Engine -->
+    <script>
+        /* =========================================================================
+           1. CURRICULUM DATA (6 Misiones Progresivas + Modo Libre)
+           ========================================================================= */
+        const MISSIONS = [
+            {
+                id: 0,
+                badge: "Misión 1",
+                title: "Despegue con println!",
+                xp: 100,
+                explanation: `
+                    <p>¡Bienvenido a la academia, cadete! En Rust, todo programa empieza dentro de una función llamada <code class="px-1.5 py-0.5 rounded bg-space-800 text-neon-cyan font-mono">fn main()</code>. Es como el botón rojo de encendido del cohete.</p>
+                    <p>Para enviar mensajes por la radio espacial usamos la macro <code class="px-1.5 py-0.5 rounded bg-space-800 text-rust-glow font-mono">println!("texto");</code>. <strong>¡Ojo!</strong> El signo <code class="text-neon-cyan">!</code> es muy importante y siempre terminamos la línea con punto y coma <code class="text-neon-cyan">;</code>.</p>
+                `,
+                objective: 'Haz que tu cohete salude imprimiendo: Hola, espacio! usando println!("Hola, espacio!");',
+                hint: 'Asegúrate de que el texto esté entre comillas dobles "" y que no falte el punto y coma ; al final de println!.',
+                starterCode: `fn main() {\n    // Escribe tu saludo debajo de esta línea\n    \n}`,
+                validate: (output, code) => {
+                    return output.some(line => line.toLowerCase().includes("hola, espacio") || line.toLowerCase().includes("hola espacio"));
+                },
+                successMsg: "¡Comunicación establecida con la estación espacial! Acabas de ejecutar tu primer programa en Rust."
+            },
+            {
+                id: 1,
+                badge: "Misión 2",
+                title: "Cajas de Memoria (let)",
+                xp: 120,
+                explanation: `
+                    <p>En una nave espacial necesitamos guardar datos como el nombre del piloto o el combustible. En Rust usamos <code class="px-1.5 py-0.5 rounded bg-space-800 text-neon-purple font-mono">let</code> para crear una <strong>caja de memoria (variable)</strong>.</p>
+                    <p>Para mostrar lo que hay dentro de una caja, ponemos llaves <code class="px-1.5 py-0.5 rounded bg-space-800 text-neon-cyan font-mono">{}</code> dentro de <code class="text-rust-glow">println!</code>:</p>
+                    <pre class="p-2.5 rounded-lg bg-space-950 font-mono text-xs text-slate-300 border border-slate-700">let nave = "Ferris-1";\nprintln!("Nave: {}", nave);</pre>
+                `,
+                objective: 'Crea una variable llamada combustible con el valor 100 e imprímela usando println!("Combustible: {}", combustible);',
+                hint: 'Escribe: let combustible = 100; y en la siguiente línea: println!("Combustible: {}", combustible);',
+                starterCode: `fn main() {\n    let combustible = 100;\n    // Imprime la variable combustible usando {}\n    \n}`,
+                validate: (output, code) => {
+                    return output.some(line => line.includes("100")) && code.includes("let combustible");
+                },
+                successMsg: "¡Excelente! Guardaste un número en memoria y lo mostraste en el panel de control."
+            },
+            {
+                id: 2,
+                badge: "Misión 3",
+                title: "Variables Mutables (let mut)",
+                xp: 150,
+                explanation: `
+                    <p>¡Aquí viene el <strong>superpoder de seguridad de Rust</strong>! Por defecto, todas las variables son <strong>inmutables</strong> (están cerradas con candado para que nadie las cambie por accidente).</p>
+                    <p>Si necesitas cambiar su valor (como acelerar la nave), debes añadir la palabra mágica <code class="px-1.5 py-0.5 rounded bg-space-800 text-rust-glow font-mono">mut</code> (mutable):</p>
+                    <pre class="p-2.5 rounded-lg bg-space-950 font-mono text-xs text-slate-300 border border-slate-700">let mut velocidad = 10;\nvelocidad = 50;</pre>
+                `,
+                objective: 'El código intenta cambiar la variable velocidad, ¡pero falta el candado! Añade mut a let velocidad y logra que imprima Velocidad: 50.',
+                hint: 'Cambia la línea "let velocidad = 10;" por "let mut velocidad = 10;".',
+                starterCode: `fn main() {\n    let velocidad = 10;\n    velocidad = 50;\n    println!("Velocidad: {}", velocidad);\n}`,
+                validate: (output, code) => {
+                    return output.some(line => line.includes("50")) && code.includes("let mut velocidad");
+                },
+                successMsg: "¡Potencia al máximo! Ya entiendes por qué Rust protege tus variables con 'mut'."
+            },
+            {
+                id: 3,
+                badge: "Misión 4",
+                title: "Decisiones en Órbita (if / else)",
+                xp: 180,
+                explanation: `
+                    <p>En el espacio aparecen meteoritos y debemos tomar decisiones automáticas. Para eso usamos <code class="px-1.5 py-0.5 rounded bg-space-800 text-neon-purple font-mono">if</code> (si pasa esto) y <code class="px-1.5 py-0.5 rounded bg-space-800 text-neon-purple font-mono">else</code> (si no).</p>
+                    <pre class="p-2.5 rounded-lg bg-space-950 font-mono text-xs text-slate-300 border border-slate-700">if escudos < 50 {\n    println!("Alerta!");\n} else {\n    println!("Seguros");\n}</pre>
+                `,
+                objective: 'Si los escudos son menores a 50, imprime "Activar escudos". De lo contrario, imprime "Todo despejado". Prueba cambiando el valor si quieres.',
+                hint: 'Asegúrate de usar if escudos < 50 { println!("Activar escudos"); } else { println!("Todo despejado"); }',
+                starterCode: `fn main() {\n    let escudos = 30;\n    if escudos < 50 {\n        println!("Activar escudos");\n    } else {\n        println!("Todo despejado");\n    }\n}`,
+                validate: (output, code) => {
+                    return code.includes("if ") && (output.some(l => l.toLowerCase().includes("activar escudos") || l.toLowerCase().includes("todo despejado")));
+                },
+                successMsg: "¡Escudos activados a tiempo! Los asteroides rebotaron sin hacernos rasguños."
+            },
+            {
+                id: 4,
+                badge: "Misión 5",
+                title: "Motores en Bucle (for)",
+                xp: 200,
+                explanation: `
+                    <p>¿Te imaginas escribir 100 veces <code class="text-rust-glow">println!</code> para escanear planetas? ¡Qué aburrido! Los bucles <code class="px-1.5 py-0.5 rounded bg-space-800 text-neon-purple font-mono">for</code> repiten acciones automáticamente.</p>
+                    <p>En Rust, <code class="px-1.5 py-0.5 rounded bg-space-800 text-neon-cyan font-mono">1..=5</code> significa "desde el 1 hasta el 5 incluyéndolo".</p>
+                `,
+                objective: 'Usa un bucle for i in 1..=5 para imprimir la cuenta progresiva de los propulsores: println!("Propulsor {}", i);',
+                hint: 'Escribe dentro de main: for i in 1..=5 { println!("Propulsor {}", i); }',
+                starterCode: `fn main() {\n    for i in 1..=5 {\n        // Imprime cada número de propulsor\n        \n    }\n}`,
+                validate: (output, code) => {
+                    return output.length >= 5 && code.includes("for ") && code.includes("1..=5");
+                },
+                successMsg: "¡Los 5 propulsores están encendidos y listos para el salto hiperespacial!"
+            },
+            {
+                id: 5,
+                badge: "Misión 6",
+                title: "Gran Misión Final",
+                xp: 300,
+                explanation: `
+                    <p>¡Llegó la prueba final, futuro Comandante! Vamos a combinar variables, matemáticas (<code class="text-neon-cyan">+</code>, <code class="text-neon-cyan">-</code>, <code class="text-neon-cyan">*</code>) y <code class="text-rust-glow">println!</code>.</p>
+                    <p>Tu nave necesita calcular la distancia total multiplicando <code class="text-neon-cyan">velocidad * tiempo</code> y reportar el resultado a la Tierra.</p>
+                `,
+                objective: 'Calcula la variable distancia = velocidad * tiempo; e imprímela con println!("Distancia: {} km", distancia);',
+                hint: 'Debajo de let tiempo = 5; escribe: let distancia = velocidad * tiempo; y luego println!("Distancia: {} km", distancia);',
+                starterCode: `fn main() {\n    let velocidad = 200;\n    let tiempo = 5;\n    let distancia = velocidad * tiempo;\n    \n    // Imprime la distancia total en km\n    println!("Calculando...");\n}`,
+                validate: (output, code) => {
+                    return output.some(line => line.includes("1000"));
+                },
+                successMsg: "🎉 ¡FELICITACIONES, COMANDANTE RUST! Has completado todas las misiones de la Rust Space Academy."
+            }
+        ];
+
+        const SANDBOX_CODE = `fn main() {\n    // 🧪 ¡Bienvenido al Modo Libre!\n    // Experimenta con let, let mut, if/else y for.\n    let astronauta = "Cadete";\n    println!("Hola, {}! Bienvenido a bordo.", astronauta);\n    \n    for estrella in 1..=3 {\n        println!("Escaneando estrella #{}", estrella);\n    }\n}`;
+
+        /* =========================================================================
+           2. STATE & PERSISTENCE (LocalStorage)
+           ========================================================================= */
+        let state = {
+            currentMission: 0,
+            completed: [],
+            xp: 0,
+            isSandbox: false
+        };
+
+        function loadState() {
+            try {
+                const saved = localStorage.getItem('rustSpaceAcademy_v1');
+                if (saved) {
+                    const parsed = JSON.parse(saved);
+                    state.completed = parsed.completed || [];
+                    state.xp = parsed.xp || 0;
+                    state.currentMission = parsed.currentMission || 0;
+                }
+            } catch (e) {
+                console.warn("No se pudo cargar el progreso:", e);
+            }
+        }
+
+        function saveState() {
+            try {
+                localStorage.setItem('rustSpaceAcademy_v1', JSON.stringify({
+                    completed: state.completed,
+                    xp: state.xp,
+                    currentMission: state.currentMission
+                }));
+            } catch (e) {
+                console.warn("No se pudo guardar el progreso:", e);
+            }
+        }
+
+        /* =========================================================================
+           3. UI RENDERING
+           ========================================================================= */
+        function updateRankUI() {
+            const xpCount = document.getElementById('xp-count');
+            const xpBar = document.getElementById('xp-bar');
+            const rankBadge = document.getElementById('rank-badge');
+            const progressText = document.getElementById('progress-text');
+
+            xpCount.textContent = state.xp;
+            const maxXP = 1050;
+            const pct = Math.min(100, Math.round((state.xp / maxXP) * 100));
+            xpBar.style.width = `${pct}%`;
+
+            if (state.xp >= 800) {
+                rankBadge.textContent = "Comandante Rust 👑";
+                rankBadge.className = "text-xs font-bold text-rust-glow";
+            } else if (state.xp >= 450) {
+                rankBadge.textContent = "Explorador Estelar 🚀";
+                rankBadge.className = "text-xs font-bold text-neon-green";
+            } else if (state.xp >= 200) {
+                rankBadge.textContent = "Piloto de Órbita 🛸";
+                rankBadge.className = "text-xs font-bold text-neon-purple";
+            } else {
+                rankBadge.textContent = "Cadete Espacial 🪖";
+                rankBadge.className = "text-xs font-bold text-neon-cyan";
+            }
+
+            progressText.textContent = `${state.completed.length}/${MISSIONS.length} Completadas`;
+        }
+
+        function renderMissionPills() {
+            const container = document.getElementById('mission-pills');
+            container.innerHTML = '';
+            MISSIONS.forEach((m, idx) => {
+                const isDone = state.completed.includes(m.id);
+                const isCurrent = !state.isSandbox && state.currentMission === idx;
+                const btn = document.createElement('button');
+                btn.onclick = () => selectMission(idx);
+                btn.className = `h-10 rounded-xl font-bold text-xs flex flex-col items-center justify-center transition-all border ${
+                    isCurrent 
+                        ? 'bg-rust-orange/20 border-rust-orange text-white shadow-lg shadow-rust-orange/20 scale-105' 
+                        : isDone 
+                            ? 'bg-neon-green/15 border-neon-green/50 text-neon-green hover:bg-neon-green/25' 
+                            : 'bg-space-800 border-slate-700 text-slate-400 hover:border-slate-500'
+                }`;
+                btn.innerHTML = isDone ? `<span>✓</span>` : `<span>${idx + 1}</span>`;
+                btn.title = m.title;
+                container.appendChild(btn);
+            });
+        }
+
+        function loadMissionUI() {
+            const badge = document.getElementById('mission-badge');
+            const title = document.getElementById('mission-title');
+            const content = document.getElementById('mission-content');
+            const objective = document.getElementById('mission-objective');
+            const objectiveBox = document.getElementById('objective-box');
+            const hintBox = document.getElementById('hint-box');
+            const editor = document.getElementById('code-editor');
+            const btnNext = document.getElementById('btn-next');
+            const btnSandbox = document.getElementById('btn-sandbox');
+
+            hintBox.classList.add('hidden');
+            btnNext.classList.add('hidden');
+
+            if (state.isSandbox) {
+                btnSandbox.classList.add('bg-neon-purple/20', 'border-neon-purple', 'text-white');
+                badge.textContent = "Modo Libre (Sandbox)";
+                badge.className = "inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-neon-purple/20 text-neon-purple border border-neon-purple/30 mb-1";
+                title.textContent = "Laboratorio de Cohetes";
+                content.innerHTML = `
+                    <p>¡Este es tu patio de juegos espacial! Aquí no hay reglas ni errores de misión.</p>
+                    <p>Prueba a crear variables con <code class="text-neon-cyan">let</code> y <code class="text-rust-glow">let mut</code>, haz operaciones matemáticas, o crea bucles <code class="text-neon-purple">for</code> para imprimir tus propios mensajes.</p>
+                `;
+                objectiveBox.classList.add('hidden');
+                editor.value = SANDBOX_CODE;
+            } else {
+                btnSandbox.classList.remove('bg-neon-purple/20', 'border-neon-purple', 'text-white');
+                const m = MISSIONS[state.currentMission];
+                badge.textContent = m.badge;
+                badge.className = "inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-neon-cyan/20 text-neon-cyan border border-neon-cyan/30 mb-1";
+                title.textContent = m.title;
+                content.innerHTML = m.explanation;
+                objectiveBox.classList.remove('hidden');
+                objective.textContent = m.objective;
+                document.getElementById('mission-hint').textContent = m.hint;
+                editor.value = m.starterCode;
+
+                if (state.completed.includes(m.id) && state.currentMission < MISSIONS.length - 1) {
+                    btnNext.classList.remove('hidden');
+                }
+            }
+
+            updateLineNumbers();
+            renderMissionPills();
+            updateRankUI();
+        }
+
+        function selectMission(idx) {
+            state.isSandbox = false;
+            state.currentMission = idx;
+            saveState();
+            loadMissionUI();
+            clearConsole();
+        }
+
+        function toggleSandbox() {
+            state.isSandbox = !state.isSandbox;
+            loadMissionUI();
+            clearConsole();
+        }
+
+        function showHint() {
+            if (state.isSandbox) return;
+            document.getElementById('hint-box').classList.remove('hidden');
+        }
+
+        function resetCode() {
+            const editor = document.getElementById('code-editor');
+            if (state.isSandbox) {
+                editor.value = SANDBOX_CODE;
+            } else {
+                editor.value = MISSIONS[state.currentMission].starterCode;
+            }
+            updateLineNumbers();
+        }
+
+        function nextMission() {
+            if (state.currentMission < MISSIONS.length - 1) {
+                selectMission(state.currentMission + 1);
+            }
+        }
+
+        function clearConsole() {
+            document.getElementById('console-output').innerHTML = `<div class="text-slate-500">Consola limpia. Esperando órdenes...</div>`;
+        }
+
+        function appendConsole(text, type = 'info') {
+            const consoleEl = document.getElementById('console-output');
+            const div = document.createElement('div');
+            if (type === 'error') {
+                div.className = "text-red-400 bg-red-950/30 border-l-2 border-red-500 pl-3 py-1.5 rounded-r";
+            } else if (type === 'success') {
+                div.className = "text-neon-green bg-emerald-950/30 border-l-2 border-neon-green pl-3 py-1.5 rounded-r font-semibold";
+            } else if (type === 'system') {
+                div.className = "text-slate-400 text-xs";
+            } else {
+                div.className = "text-cyan-100";
+            }
+            div.textContent = text;
+            consoleEl.appendChild(div);
+            consoleEl.scrollTop = consoleEl.scrollHeight;
+        }
+
+        /* =========================================================================
+           4. EDITOR LINE NUMBERS & TAB SUPPORT
+           ========================================================================= */
+        const editorEl = document.getElementById('code-editor');
+        const lineNumbersEl = document.getElementById('line-numbers');
+
+        function updateLineNumbers() {
+            const lines = editorEl.value.split('\n').length;
+            let html = '';
+            for (let i = 1; i <= lines; i++) {
+                html += `<div>${i}</div>`;
+            }
+            lineNumbersEl.innerHTML = html;
+        }
+
+        editorEl.addEventListener('input', updateLineNumbers);
+        editorEl.addEventListener('scroll', () => {
+            lineNumbersEl.scrollTop = editorEl.scrollTop;
+        });
+        editorEl.addEventListener('keydown', (e) => {
+            if (e.key === 'Tab') {
+                e.preventDefault();
+                const start = editorEl.selectionStart;
+                const end = editorEl.selectionEnd;
+                editorEl.value = editorEl.value.substring(0, start) + "    " + editorEl.value.substring(end);
+                editorEl.selectionStart = editorEl.selectionEnd = start + 4;
+                updateLineNumbers();
+            }
+        });
+
+        /* =========================================================================
+           5. SIMULATED CLIENT-SIDE RUST ENGINE
+           ========================================================================= */
+        function evalExpr(expr, vars) {
+            expr = expr.trim();
+            // String literal
+            if ((expr.startsWith('"') && expr.endsWith('"')) || (expr.startsWith("'") && expr.endsWith("'"))) {
+                return expr.slice(1, -1);
+            }
+            // Boolean
+            if (expr === 'true') return true;
+            if (expr === 'false') return false;
+            // Direct variable
+            if (Object.prototype.hasOwnProperty.call(vars, expr)) {
+                return vars[expr].value;
+            }
+            // Simple math / comparison evaluation
+            let safeExpr = expr;
+            for (const [k, v] of Object.entries(vars)) {
+                const regex = new RegExp(`\\b${k}\\b`, 'g');
+                safeExpr = safeExpr.replace(regex, JSON.stringify(v.value));
+            }
+            try {
+                // Only allow safe characters for arithmetic/logic
+                if (/^[0-9+\-*/%().,<>=!&|\s"']+$/.test(safeExpr)) {
+                    return Function(`"use strict"; return (${safeExpr})`)();
+                }
+            } catch (e) {
+                return undefined;
+            }
+            return expr;
+        }
+
+        function simulateRust(code) {
+            const output = [];
+            const vars = {}; // { name: { value, isMut } }
+
+            // Check fn main()
+            if (!/fn\s+main\s*\(\s*\)\s*\{/.test(code)) {
+                return {
+                    ok: false,
+                    error: "Ferris dice: ¡No encuentro el motor principal! Todo programa en Rust necesita empezar con `fn main() { ... }`."
+                };
+            }
+
+            // Extract body of main()
+            const mainStart = code.indexOf('{', code.indexOf('fn main'));
+            const mainEnd = code.lastIndexOf('}');
+            if (mainStart === -1 || mainEnd === -1 || mainEnd <= mainStart) {
+                return {
+                    ok: false,
+                    error: "Ferris dice: Revisa las llaves `{` y `}` de tu función `main()`. ¡Algunas quedaron abiertas!"
+                };
+            }
+
+            const body = code.slice(mainStart + 1, mainEnd);
+
+            function executeBlock(blockText) {
+                const lines = blockText.split('\n');
+                let i = 0;
+
+                while (i < lines.length) {
+                    let rawLine = lines[i].trim();
+                    i++;
+
+                    // Skip empty lines & comments
+                    if (!rawLine || rawLine.startsWith('//')) continue;
+
+                    // Remove inline comment
+                    const commentIdx = rawLine.indexOf('//');
+                    if (commentIdx !== -1 && !rawLine.slice(0, commentIdx).includes('"')) {
+                        rawLine = rawLine.slice(0, commentIdx).trim();
+                    }
+                    if (!rawLine) continue;
+
+                    // Handle FOR loop: for x in start..=end { ... }
+                    const forMatch = rawLine.match(/^for\s+([a-zA-Z_]\w*)\s+in\s+(\d+)\.\.(=?)(\d+)\s*\{$/);
+                    if (forMatch) {
+                        const varName = forMatch[1];
+                        const start = parseInt(forMatch[2], 10);
+                        const inclusive = forMatch[3] === '=';
+                        const end = parseInt(forMatch[4], 10);
+
+                        // Collect block lines until matching }
+                        let depth = 1;
+                        let innerLines = [];
+                        while (i < lines.length && depth > 0) {
+                            const l = lines[i];
+                            if (l.includes('{')) depth++;
+                            if (l.includes('}')) depth--;
+                            if (depth > 0) innerLines.push(l);
+                            i++;
+                        }
+                        const limit = inclusive ? end : end - 1;
+                        for (let val = start; val <= limit; val++) {
+                            vars[varName] = { value: val, isMut: false };
+                            const res = executeBlock(innerLines.join('\n'));
+                            if (!res.ok) return res;
+                        }
+                        continue;
+                    }
+
+                    // Handle IF / ELSE
+                    const ifMatch = rawLine.match(/^if\s+(.+)\s*\{$/);
+                    if (ifMatch) {
+                        const cond = ifMatch[1];
+                        let depth = 1;
+                        let ifLines = [];
+                        let elseLines = [];
+                        let inElse = false;
+
+                        while (i < lines.length && depth > 0) {
+                            const l = lines[i].trim();
+                            if (l.match(/^\}?\s*else\s*\{$/) && depth === 1) {
+                                inElse = true;
+                                i++;
+                                continue;
+                            }
+                            if (l.includes('{')) depth++;
+                            if (l.includes('}')) depth--;
+                            if (depth > 0) {
+                                if (inElse) elseLines.push(lines[i]);
+                                else ifLines.push(lines[i]);
+                            }
+                            i++;
+                        }
+
+                        const condResult = evalExpr(cond, vars);
+                        if (condResult) {
+                            const res = executeBlock(ifLines.join('\n'));
+                            if (!res.ok) return res;
+                        } else if (elseLines.length > 0) {
+                            const res = executeBlock(elseLines.join('\n'));
+                            if (!res.ok) return res;
+                        }
+                        continue;
+                    }
+
+                    // Ignore stray closing brace
+                    if (rawLine === '}') continue;
+
+                    // Check semicolon for statements
+                    if (!rawLine.endsWith(';')) {
+                        return {
+                            ok: false,
+                            error: `Ferris dice: ¡Ups! Te faltó un punto y coma (;) al final de la línea:\n  "${rawLine}"`
+                        };
+                    }
+
+                    const stmt = rawLine.slice(0, -1).trim();
+
+                    // Handle let / let mut
+                    const letMatch = stmt.match(/^let\s+(mut\s+)?([a-zA-Z_]\w*)(?:\s*:\s*[^=]+)?\s*=\s*(.+)$/);
+                    if (letMatch) {
+                        const isMut = Boolean(letMatch[1]);
+                        const name = letMatch[2];
+                        const valExpr = letMatch[3];
+                        const val = evalExpr(valExpr, vars);
+                        vars[name] = { value: val, isMut };
+                        continue;
+                    }
+
+                    // Handle reassignment
+                    const assignMatch = stmt.match(/^([a-zA-Z_]\w*)\s*=\s*(.+)$/);
+                    if (assignMatch) {
+                        const name = assignMatch[1];
+                        const valExpr = assignMatch[2];
+                        if (!Object.prototype.hasOwnProperty.call(vars, name)) {
+                            return {
+                                ok: false,
+                                error: `Ferris dice: La variable '${name}' no existe todavía. Créala primero con \`let ${name} = ...;\`.`
+                            };
+                        }
+                        if (!vars[name].isMut) {
+                            return {
+                                ok: false,
+                                error: `error[E0384]: no se puede cambiar '${name}' porque es inmutable 🛡️\nFerris dice: ¡Ese es el superpoder de seguridad de Rust! Si quieres cambiarla, escríbela así: \`let mut ${name} = ...\`.`
+                            };
+                        }
+                        vars[name].value = evalExpr(valExpr, vars);
+                        continue;
+                    }
+
+                    // Handle println!
+                    const printMatch = stmt.match(/^println!\s*\((.*)\)$/);
+                    if (printMatch) {
+                        const argsRaw = printMatch[1].trim();
+                        if (!argsRaw) {
+                            output.push("");
+                            continue;
+                        }
+                        // Split arguments respecting quotes
+                        const args = [];
+                        let current = '';
+                        let inQuote = false;
+                        for (let c = 0; c < argsRaw.length; c++) {
+                            const ch = argsRaw[c];
+                            if (ch === '"' && argsRaw[c-1] !== '\\') inQuote = !inQuote;
+                            if (ch === ',' && !inQuote) {
+                                args.push(current.trim());
+                                current = '';
+                            } else {
+                                current += ch;
+                            }
+                        }
+                        args.push(current.trim());
+
+                        let formatStr = evalExpr(args[0], vars);
+                        if (typeof formatStr !== 'string') formatStr = String(formatStr);
+
+                        let argIdx = 1;
+                        formatStr = formatStr.replace(/\{\}/g, () => {
+                            if (argIdx < args.length) {
+                                const val = evalExpr(args[argIdx++], vars);
+                                return val !== undefined ? val : '?';
+                            }
+                            return '{}';
+                        });
+                        output.push(formatStr);
+                        continue;
+                    }
+
+                    // Check common mistake: missing ! on println
+                    if (stmt.startsWith('println(')) {
+                        return {
+                            ok: false,
+                            error: "Ferris dice: ¡Casi lo logras! En Rust, `println!` lleva un signo de exclamación `!` antes de los paréntesis."
+                        };
+                    }
+                }
+                return { ok: true };
+            }
+
+            const result = executeBlock(body);
+            if (!result.ok) return result;
+            return { ok: true, output };
+        }
+
+        function runCode() {
+            const consoleEl = document.getElementById('console-output');
+            consoleEl.innerHTML = '';
+            appendConsole("   Compilando estacion_espacial v0.1.0 (/main.rs)...", "system");
+
+            const code = editorEl.value;
+            const res = simulateRust(code);
+
+            if (!res.ok) {
+                appendConsole(res.error, "error");
+                return;
+            }
+
+            appendConsole("    Terminado dev [sin errores] en 0.04s", "system");
+            appendConsole("     Ejecutando `target/debug/estacion_espacial`", "system");
+
+            if (res.output.length === 0) {
+                appendConsole("(El programa se ejecutó correctamente, pero no imprimió nada en pantalla.)", "system");
+            } else {
+                res.output.forEach(line => appendConsole(line, "info"));
+            }
+
+            // Validate Mission if not in Sandbox
+            if (!state.isSandbox) {
+                const m = MISSIONS[state.currentMission];
+                if (m.validate(res.output, code)) {
+                    appendConsole(`✅ ${m.successMsg}`, "success");
+                    launchConfetti();
+
+                    if (!state.completed.includes(m.id)) {
+                        state.completed.push(m.id);
+                        state.xp += m.xp;
+                        saveState();
+                        updateRankUI();
+                        renderMissionPills();
+                    }
+
+                    if (state.currentMission < MISSIONS.length - 1) {
+                        document.getElementById('btn-next').classList.remove('hidden');
+                    }
+                }
+            }
+        }
+
+        /* =========================================================================
+           6. CONFETTI CELEBRATION
+           ========================================================================= */
+        function launchConfetti() {
+            const canvas = document.getElementById('confetti-canvas');
+            const ctx = canvas.getContext('2d');
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+
+            const pieces = [];
+            const colors = ['#f97316', '#06b6d4', '#10b981', '#a855f7', '#fbbf24'];
+            for (let i = 0; i < 80; i++) {
+                pieces.push({
+                    x: Math.random() * canvas.width,
+                    y: Math.random() * canvas.height - canvas.height,
+                    w: Math.random() * 10 + 5,
+                    h: Math.random() * 6 + 4,
+                    color: colors[Math.floor(Math.random() * colors.length)],
+                    speed: Math.random() * 4 + 3,
+                    angle: Math.random() * 360,
+                    spin: Math.random() * 6 - 3
+                });
+            }
+
+            let frames = 0;
+            function draw() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                pieces.forEach(p => {
+                    ctx.save();
+                    ctx.translate(p.x, p.y);
+                    ctx.rotate((p.angle * Math.PI) / 180);
+                    ctx.fillStyle = p.color;
+                    ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+                    ctx.restore();
+                    p.y += p.speed;
+                    p.angle += p.spin;
+                });
+                frames++;
+                if (frames < 110) {
+                    requestAnimationFrame(draw);
+                } else {
+                    ctx.clearRect(0, 0, canvas.width, canvas.height);
+                }
+            }
+            draw();
+        }
+
+        // Initialize App
+        loadState();
+        loadMissionUI();
+    </script>
+</body>
+</html>
